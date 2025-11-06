@@ -2465,8 +2465,9 @@ impl ReplayStage {
             }
 
             let root_bank = bank_forks.read().unwrap().get(new_root).expect("Root bank doesn't exist");
-            let mut memory: [u8; 16] = [0; 16];
+            let mut memory: [u8; 24] = [0; 24];
             memory[8..16].copy_from_slice(&root_bank.slot().to_le_bytes());
+            memory[16..24].copy_from_slice(&root_bank.block_height().to_le_bytes());
             let ptr = Arc::into_raw(Arc::clone(&root_bank));
             for _ in 0..unsafe { fd_ext_resolv_tile_cnt() }-1 {
                 unsafe { Arc::increment_strong_count(ptr) };
@@ -2474,7 +2475,7 @@ impl ReplayStage {
             memory[0..8].copy_from_slice(&(ptr as usize).to_le_bytes());
 
             unsafe {
-                fd_ext_resolv_publish_root_bank(memory.as_ptr(), 16);
+                fd_ext_resolv_publish_root_bank(memory.as_ptr(), 24);
             }
         }
 
@@ -3378,7 +3379,7 @@ impl ReplayStage {
 
                 // FIREDANCER: Tell resolv tile the blockhash.
                 let mut memory: [u8; 40] = [0; 40];
-                memory[0..8].copy_from_slice(&bank.slot().to_le_bytes());
+                memory[0..8].copy_from_slice(&bank.block_height().to_le_bytes());
                 memory[8..40].copy_from_slice(bank.last_blockhash().as_ref());
 
                 extern "C" {
